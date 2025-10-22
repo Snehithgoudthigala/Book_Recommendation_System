@@ -37,8 +37,8 @@ export async function searchGoogleBooks(query: string): Promise<Book[]> {
                 '/placeholder.svg',
       genres: item.volumeInfo.categories || ['General'],
       description: item.volumeInfo.description || 'No description available.',
-      rating: item.volumeInfo.averageRating || 0,
-      year: item.volumeInfo.publishedDate ? 
+      avgRating: item.volumeInfo.averageRating || 3.5,
+      yearPublished: item.volumeInfo.publishedDate ? 
             parseInt(item.volumeInfo.publishedDate.split('-')[0]) : 
             new Date().getFullYear(),
     }));
