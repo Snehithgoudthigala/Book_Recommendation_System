@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BookOpen, Sparkles } from 'lucide-react';
-import { books, userRatings } from '@/data/booksData';
+import { books, userRatings, Book } from '@/data/booksData';
 import {
   recommendBooksByContent,
   recommendBooksForUser,
@@ -9,15 +9,44 @@ import {
 import { BookCard } from '@/components/BookCard';
 import { SearchBar } from '@/components/SearchBar';
 import { useToast } from '@/hooks/use-toast';
+import { searchGoogleBooks } from '@/services/googleBooksApi';
 
 const Index = () => {
   const [searchMode, setSearchMode] = useState<'title' | 'user'>('title');
   const [searchQuery, setSearchQuery] = useState('');
-  const [recommendations, setRecommendations] = useState<typeof books>([]);
+  const [searchResults, setSearchResults] = useState<Book[]>([]);
+  const [recommendations, setRecommendations] = useState<Book[]>([]);
   const [recommendationType, setRecommendationType] = useState<string>('');
+  const [isSearching, setIsSearching] = useState(false);
   const { toast } = useToast();
 
-  const handleSearch = () => {
+  // Dynamic search with debouncing
+  useEffect(() => {
+    if (searchMode === 'title' && searchQuery.trim().length > 2) {
+      const timeoutId = setTimeout(async () => {
+        setIsSearching(true);
+        const results = await searchGoogleBooks(searchQuery);
+        setSearchResults(results);
+        
+        // Generate recommendations based on first result
+        if (results.length > 0) {
+          const recs = recommendBooksByContent(results[0], results.slice(1), 5);
+          setRecommendations(recs);
+          setRecommendationType(`AI recommendations based on "${results[0].title}"`);
+        } else {
+          setRecommendations([]);
+        }
+        setIsSearching(false);
+      }, 500);
+
+      return () => clearTimeout(timeoutId);
+    } else {
+      setSearchResults([]);
+      setRecommendations([]);
+    }
+  }, [searchQuery, searchMode]);
+
+  const handleSearch = async () => {
     if (!searchQuery.trim()) {
       toast({
         title: 'Search query required',
@@ -27,30 +56,7 @@ const Index = () => {
       return;
     }
 
-    if (searchMode === 'title') {
-      // Content-based search
-      const targetBook = books.find((book) =>
-        book.title.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-
-      if (!targetBook) {
-        toast({
-          title: 'Book not found',
-          description: 'Try searching for classics like "1984" or "Pride and Prejudice"',
-          variant: 'destructive',
-        });
-        return;
-      }
-
-      const recs = recommendBooksByContent(targetBook, books, 5);
-      setRecommendations(recs);
-      setRecommendationType(`Similar to "${targetBook.title}"`);
-      
-      toast({
-        title: 'Recommendations found!',
-        description: `Found ${recs.length} books similar to ${targetBook.title}`,
-      });
-    } else {
+    if (searchMode === 'user') {
       // Collaborative filtering
       const userId = parseInt(searchQuery);
       
@@ -74,6 +80,7 @@ const Index = () => {
         return;
       }
 
+      setSearchResults([]);
       setRecommendations(recs);
       setRecommendationType(`Personalized for User ${userId}`);
       
@@ -132,14 +139,47 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Search Results Section */}
+      {isSearching && (
+        <section className="py-12">
+          <div className="container mx-auto px-4 text-center">
+            <p className="text-muted-foreground">Searching for books...</p>
+          </div>
+        </section>
+      )}
+
+      {searchResults.length > 0 && (
+        <section className="py-12 border-b border-border">
+          <div className="container mx-auto px-4">
+            <div className="mb-8">
+              <h3 className="mb-2 text-2xl font-bold text-foreground">
+                Search Results
+              </h3>
+              <p className="text-muted-foreground">
+                Found {searchResults.length} books matching "{searchQuery}"
+              </p>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+              {searchResults.slice(0, 10).map((book) => (
+                <BookCard key={book.id} book={book} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* AI Recommendations Section */}
       {recommendations.length > 0 && (
         <section className="py-12">
           <div className="container mx-auto px-4">
             <div className="mb-8">
-              <h3 className="mb-2 text-2xl font-bold text-foreground">
-                Recommended for You
-              </h3>
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="h-6 w-6 text-accent" />
+                <h3 className="text-2xl font-bold text-foreground">
+                  AI-Powered Recommendations
+                </h3>
+              </div>
               <p className="text-muted-foreground">{recommendationType}</p>
             </div>
 
@@ -153,7 +193,7 @@ const Index = () => {
       )}
 
       {/* Info Section */}
-      {recommendations.length === 0 && (
+      {!isSearching && searchResults.length === 0 && recommendations.length === 0 && (
         <section className="py-16">
           <div className="container mx-auto px-4">
             <div className="mx-auto max-w-4xl">
@@ -167,12 +207,12 @@ const Index = () => {
                     Content-Based Filtering
                   </h4>
                   <p className="text-muted-foreground">
-                    Search by book title to find similar books based on genres, themes, 
-                    author style, and book descriptions. Perfect for finding more of what you love.
+                    Search by book title to discover real books from Google Books library. 
+                    Our AI analyzes genres, themes, and descriptions to recommend similar titles.
                   </p>
                   <div className="mt-4 rounded-md bg-muted p-3">
                     <p className="text-sm text-muted-foreground">
-                      <strong>Try:</strong> "1984", "Harry Potter", "Pride and Prejudice"
+                      <strong>Try:</strong> "Sapiens", "Atomic Habits", "The Great Gatsby", "Dune"
                     </p>
                   </div>
                 </div>
@@ -200,7 +240,7 @@ const Index = () => {
       {/* Footer */}
       <footer className="border-t border-border bg-card/50 py-8">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>Dataset includes 30 popular books • AI-powered recommendations</p>
+          <p>Powered by Google Books API • AI-driven recommendations • Real-time search</p>
         </div>
       </footer>
     </div>

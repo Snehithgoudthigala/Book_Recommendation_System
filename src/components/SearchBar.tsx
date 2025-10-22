@@ -45,7 +45,7 @@ export const SearchBar = ({
             type="text"
             placeholder={
               searchMode === 'title'
-                ? 'Enter a book title...'
+                ? 'Type to search books in real-time...'
                 : 'Enter user ID (1-5)...'
             }
             value={searchQuery}
@@ -61,7 +61,7 @@ export const SearchBar = ({
       
       <p className="mt-2 text-sm text-muted-foreground">
         {searchMode === 'title'
-          ? 'Search by book title to find similar books based on content and genres'
+          ? 'Real-time search with AI-powered recommendations from Google Books library'
           : 'Enter a user ID (1-5) to get personalized recommendations based on reading preferences'}
       </p>
     </div>
