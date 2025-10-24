@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { BookOpen, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, Sparkles, LogOut } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { books, userRatings, Book } from '@/data/booksData';
 import {
   recommendBooksByContent,
@@ -8,10 +10,15 @@ import {
 } from '@/utils/recommendationEngine';
 import { BookCard } from '@/components/BookCard';
 import { SearchBar } from '@/components/SearchBar';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { searchGoogleBooks } from '@/services/googleBooksApi';
+import type { User, Session } from '@supabase/supabase-js';
 
 const Index = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [searchMode, setSearchMode] = useState<'title' | 'user'>('title');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Book[]>([]);
@@ -19,6 +26,39 @@ const Index = () => {
   const [recommendationType, setRecommendationType] = useState<string>('');
   const [isSearching, setIsSearching] = useState(false);
   const { toast } = useToast();
+
+  // Auth state management
+  useEffect(() => {
+    // Set up auth state listener FIRST
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+      }
+    );
+
+    // THEN check for existing session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      
+      // Redirect to auth if not logged in
+      if (!session) {
+        navigate('/auth');
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast({
+      title: 'Signed out',
+      description: 'You have been successfully signed out',
+    });
+    navigate('/auth');
+  };
 
   // Dynamic search with debouncing
   useEffect(() => {
@@ -91,20 +131,35 @@ const Index = () => {
     }
   };
 
+  if (!user) {
+    return null; // Show nothing while redirecting
+  }
+
   return (
     <div className="min-h-screen bg-gradient-hero">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-gradient-warm p-2">
-              <BookOpen className="h-6 w-6 text-primary-foreground" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-gradient-warm p-2">
+                <BookOpen className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">BookFinder AI</h1>
+                <p className="text-sm text-muted-foreground">
+                  Discover your next great read
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">BookFinder AI</h1>
-              <p className="text-sm text-muted-foreground">
-                Discover your next great read
-              </p>
+            <div className="flex items-center gap-4">
+              <span className="hidden text-sm text-muted-foreground sm:inline">
+                {user.email}
+              </span>
+              <Button variant="outline" size="sm" onClick={handleSignOut}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Sign Out
+              </Button>
             </div>
           </div>
         </div>
