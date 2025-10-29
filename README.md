@@ -1,4 +1,4 @@
-# Welcome to your Book Recommendation System Project
+# Welcome to the Book Recommendation System Project
 
 ## Project info
 
