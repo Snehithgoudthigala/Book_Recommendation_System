@@ -10,7 +10,7 @@ There are several ways of editing your application.
 
 **Use Lovable**
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/ad08ccda-fa29-4405-8cd4-cab3c1c2e2b4) and start prompting.
+Simply visit the Book Recommendation System project(https://lovable.dev/projects/ad08ccda-fa29-4405-8cd4-cab3c1c2e2b4) and start prompting.
 
 Changes made via Lovable will be committed automatically to this repo.
 
