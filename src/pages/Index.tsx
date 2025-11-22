@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Sparkles, LogOut } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/superbase/client';
 import { books, userRatings, Book } from '@/data/booksData';
 import {
   recommendBooksByContent,
